@@ -1,6 +1,6 @@
 const progressBar = document.querySelector("#progressBar");
-const pageStatus = document.querySelector("#pageStatus");
 const papers = [...document.querySelectorAll(".paper")];
+const manuscripts = [...document.querySelectorAll(".manuscript")];
 
 function updateReadingProgress() {
   const scrollable = document.documentElement.scrollHeight - window.innerHeight;
@@ -19,20 +19,30 @@ const revealObserver = new IntersectionObserver(
 
 for (const paper of papers) revealObserver.observe(paper);
 
-const pageObserver = new IntersectionObserver(
-  (entries) => {
-    const visiblePages = entries
-      .filter((entry) => entry.isIntersecting)
-      .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+for (const manuscript of manuscripts) {
+  const chapterPapers = [...manuscript.querySelectorAll(".paper")];
+  const pageStatus = document.querySelector(`#${manuscript.dataset.status}`);
+  const visibility = new Map(chapterPapers.map((paper) => [paper, 0]));
 
-    if (visiblePages[0]) {
-      pageStatus.textContent = `第 ${visiblePages[0].target.dataset.page} / ${papers.length} 页`;
-    }
-  },
-  { threshold: [0.15, 0.35, 0.6] },
-);
+  const pageObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        visibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0);
+      }
 
-for (const paper of papers) pageObserver.observe(paper);
+      const currentPage = [...visibility.entries()].sort(
+        (a, b) => b[1] - a[1],
+      )[0];
+
+      if (currentPage?.[1] > 0) {
+        pageStatus.textContent = `第 ${currentPage[0].dataset.page} / ${chapterPapers.length} 页`;
+      }
+    },
+    { threshold: [0.15, 0.35, 0.6] },
+  );
+
+  for (const paper of chapterPapers) pageObserver.observe(paper);
+}
 
 window.addEventListener("scroll", updateReadingProgress, { passive: true });
 window.addEventListener("resize", updateReadingProgress);
